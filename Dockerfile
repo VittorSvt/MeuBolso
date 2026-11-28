@@ -4,9 +4,11 @@ RUN docker-php-ext-install pdo pdo_mysql
 
 RUN a2enmod rewrite
 
-ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
+COPY docker/apache.conf /etc/apache2/sites-available/000-default.conf
 
-RUN sed -ri 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf
+RUN echo "display_errors=Off" > /usr/local/etc/php/conf.d/meubolso.ini \
+    && echo "log_errors=On" >> /usr/local/etc/php/conf.d/meubolso.ini \
+    && echo "expose_php=Off" >> /usr/local/etc/php/conf.d/meubolso.ini
 
 WORKDIR /var/www/html
 
