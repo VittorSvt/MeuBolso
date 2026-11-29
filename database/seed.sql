@@ -6,7 +6,7 @@ INSERT INTO usuarios (nome, email, senha_hash)
 VALUES (
     'Usuario Teste',
     'teste@meubolso.local',
-    'HASH_PENDENTE'
+    '$2y$10$PEtjjkkh1nZNi0ZxQo2bvOz4xfd9HwYkk5RnzFnYlLsviOxjk/Tfu'
 );
 
 -- Categorias do usuario de teste

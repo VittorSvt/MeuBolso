@@ -20,3 +20,7 @@ Thumbs.db
 # Configuracoes locais do editor
 .vscode/
 .idea/
+
+cookies.txt
+
+cookies.txt.bak
