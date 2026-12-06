@@ -241,12 +241,12 @@ try {
                 ]);
             }
 
-            $sql .= " ORDER BY t.data DESC, t.id DESC";
-
-            $stmt = $pdo->prepare($sql);
-            $stmt->execute($parametros);
-
             if ($id !== null) {
+                $sql .= " ORDER BY t.data DESC, t.id DESC";
+
+                $stmt = $pdo->prepare($sql);
+                $stmt->execute($parametros);
+
                 $transacao = $stmt->fetch();
 
                 if (!$transacao) {
@@ -260,8 +260,106 @@ try {
                 ]);
             }
 
+            // Configuracao da paginacao
+
+            $pagina = 1;
+            $limite = 10;
+
+            if (isset($_GET['pagina'])) {
+                $pagina = filter_var(
+                    $_GET['pagina'],
+                    FILTER_VALIDATE_INT
+                );
+
+                if ($pagina === false || $pagina <= 0) {
+                    responder(400, [
+                        'erro' => 'Pagina invalida'
+                    ]);
+                }
+            }
+
+            if (isset($_GET['limite'])) {
+                $limite = filter_var(
+                    $_GET['limite'],
+                    FILTER_VALIDATE_INT
+                );
+
+                if (
+                    $limite === false ||
+                    $limite <= 0 ||
+                    $limite > 100
+                ) {
+                    responder(400, [
+                        'erro' => 'Limite deve estar entre 1 e 100'
+                    ]);
+                }
+            }
+
+            // Conta o total de registros encontrados
+
+            $sqlTotal = "SELECT COUNT(*)
+                         FROM transacoes t
+                         WHERE t.usuario_id = :usuario_id";
+
+            $parametrosTotal = [
+                'usuario_id' => $usuarioId
+            ];
+
+            if (isset($tipo)) {
+                $sqlTotal .= " AND t.tipo = :tipo";
+                $parametrosTotal['tipo'] = $tipo;
+            }
+
+            if (isset($categoriaId)) {
+                $sqlTotal .= " AND t.categoria_id = :categoria_id";
+                $parametrosTotal['categoria_id'] = $categoriaId;
+            }
+
+            if (isset($dataInicio)) {
+                $sqlTotal .= " AND t.data >= :data_inicio";
+                $parametrosTotal['data_inicio'] = $dataInicio;
+            }
+
+            if (isset($dataFim)) {
+                $sqlTotal .= " AND t.data <= :data_fim";
+                $parametrosTotal['data_fim'] = $dataFim;
+            }
+
+            $stmtTotal = $pdo->prepare($sqlTotal);
+            $stmtTotal->execute($parametrosTotal);
+
+            $total = (int) $stmtTotal->fetchColumn();
+
+            $totalPaginas = (int) ceil($total / $limite);
+
+            // Calcula quantos registros devem ser ignorados
+
+            $offset = ($pagina - 1) * $limite;
+
+            // Busca somente os registros da pagina solicitada
+
+            $sql .= " ORDER BY t.data DESC, t.id DESC
+                      LIMIT :limite OFFSET :offset";
+
+            $stmt = $pdo->prepare($sql);
+
+            foreach ($parametros as $chave => $valor) {
+                $stmt->bindValue(':' . $chave, $valor);
+            }
+
+            $stmt->bindValue(':limite', $limite, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+
+            $stmt->execute();
+
             responder(200, [
-                'transacoes' => $stmt->fetchAll()
+                'transacoes' => $stmt->fetchAll(),
+                'paginacao' => [
+                    'pagina' => $pagina,
+                    'limite' => $limite,
+                    'total' => $total,
+                    'total_paginas' => $totalPaginas
+                ]
             ]);
 
         case 'POST':
