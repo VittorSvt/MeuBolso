@@ -16,6 +16,26 @@ if (isset($_GET['id'])) {
     }
 }
 
+function validarDataFiltro($data): bool
+{
+    if (
+        !is_string($data) ||
+        !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $data)
+    ) {
+        return false;
+    }
+
+    $partes = explode('-', $data);
+
+    return
+        (int) $partes[0] >= 1000 &&
+        checkdate(
+            (int) $partes[1],
+            (int) $partes[2],
+            (int) $partes[0]
+        );
+}
+
 function validarTransacao(array $dados): array
 {
     if (
@@ -76,23 +96,7 @@ function validarTransacao(array $dados): array
 
     $data = $dados['data'];
 
-    if (
-        !is_string($data) ||
-        !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $data)
-    ) {
-        responder(400, ['erro' => 'Data invalida']);
-    }
-
-    $partes = explode('-', $data);
-
-    if (
-        (int) $partes[0] < 1000 ||
-        !checkdate(
-            (int) $partes[1],
-            (int) $partes[2],
-            (int) $partes[0]
-        )
-    ) {
+    if (!validarDataFiltro($data)) {
         responder(400, ['erro' => 'Data invalida']);
     }
 
@@ -170,6 +174,71 @@ try {
             if ($id !== null) {
                 $sql .= " AND t.id = :id";
                 $parametros['id'] = $id;
+            }
+
+            if (isset($_GET['tipo'])) {
+                $tipo = $_GET['tipo'];
+
+                if (
+                    !is_string($tipo) ||
+                    !in_array($tipo, ['receita', 'despesa'], true)
+                ) {
+                    responder(400, ['erro' => 'Tipo de filtro invalido']);
+                }
+
+                $sql .= " AND t.tipo = :tipo";
+                $parametros['tipo'] = $tipo;
+            }
+
+            if (isset($_GET['categoria_id'])) {
+                $categoriaId = filter_var(
+                    $_GET['categoria_id'],
+                    FILTER_VALIDATE_INT
+                );
+
+                if ($categoriaId === false || $categoriaId <= 0) {
+                    responder(400, [
+                        'erro' => 'Categoria do filtro invalida'
+                    ]);
+                }
+
+                $sql .= " AND t.categoria_id = :categoria_id";
+                $parametros['categoria_id'] = $categoriaId;
+            }
+
+            if (isset($_GET['data_inicio'])) {
+                $dataInicio = $_GET['data_inicio'];
+
+                if (!validarDataFiltro($dataInicio)) {
+                    responder(400, [
+                        'erro' => 'Data inicial invalida'
+                    ]);
+                }
+
+                $sql .= " AND t.data >= :data_inicio";
+                $parametros['data_inicio'] = $dataInicio;
+            }
+
+            if (isset($_GET['data_fim'])) {
+                $dataFim = $_GET['data_fim'];
+
+                if (!validarDataFiltro($dataFim)) {
+                    responder(400, [
+                        'erro' => 'Data final invalida'
+                    ]);
+                }
+
+                $sql .= " AND t.data <= :data_fim";
+                $parametros['data_fim'] = $dataFim;
+            }
+
+            if (
+                isset($dataInicio, $dataFim) &&
+                $dataInicio > $dataFim
+            ) {
+                responder(400, [
+                    'erro' => 'Data inicial nao pode ser maior que a data final'
+                ]);
             }
 
             $sql .= " ORDER BY t.data DESC, t.id DESC";
