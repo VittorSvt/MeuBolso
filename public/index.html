@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MeuBolso — controle de finanças pessoais</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topo">
+    <h1>MeuBolso</h1>
+    <div id="area-usuario" hidden>
+      <span id="nome-usuario"></span>
+      <button type="button" id="btn-logout" class="secundario">Sair</button>
+    </div>
+  </header>
+ 
+  <div id="mensagem" role="alert" aria-live="assertive" hidden></div>
+ 
+  <main>
+    <!-- Tela de autenticação -->
+    <section id="tela-auth" aria-labelledby="titulo-auth">
+      <h2 id="titulo-auth">Acesse sua conta</h2>
+ 
+      <div class="colunas">
+        <form id="form-login" novalidate>
+          <h3>Entrar</h3>
+          <label for="login-email">E-mail</label>
+          <input id="login-email" type="email" autocomplete="username" required>
+          <label for="login-senha">Senha</label>
+          <input id="login-senha" type="password" autocomplete="current-password" required>
+          <button type="submit">Entrar</button>
+        </form>
+ 
+        <form id="form-cadastro" novalidate>
+          <h3>Criar conta</h3>
+          <label for="cad-nome">Nome</label>
+          <input id="cad-nome" type="text" autocomplete="name" required minlength="3" maxlength="200">
+          <label for="cad-email">E-mail</label>
+          <input id="cad-email" type="email" autocomplete="email" required maxlength="150">
+          <label for="cad-senha">Senha (mínimo 8 caracteres)</label>
+          <input id="cad-senha" type="password" autocomplete="new-password" required minlength="8" maxlength="72">
+          <button type="submit">Cadastrar</button>
+        </form>
+      </div>
+    </section>
+ 
+    <!-- Tela principal (após login) -->
+    <div id="tela-app" hidden>
+      <section aria-labelledby="titulo-resumo">
+        <h2 id="titulo-resumo">Resumo mensal</h2>
+        <label for="resumo-mes">Mês</label>
+        <input id="resumo-mes" type="month">
+        <div class="cartoes">
+          <article class="cartao receita"><h3>Receitas</h3><p id="res-receitas">—</p></article>
+          <article class="cartao despesa"><h3>Despesas</h3><p id="res-despesas">—</p></article>
+          <article class="cartao"><h3>Saldo</h3><p id="res-saldo">—</p></article>
+        </div>
+        <h3>Por categoria</h3>
+        <ul id="lista-resumo-categorias" class="lista"></ul>
+      </section>
+ 
+      <section aria-labelledby="titulo-form-transacao">
+        <h2 id="titulo-form-transacao">Nova transação</h2>
+        <form id="form-transacao" novalidate>
+          <input type="hidden" id="t-id">
+          <div class="grade">
+            <div>
+              <label for="t-tipo">Tipo</label>
+              <select id="t-tipo" required>
+                <option value="despesa">Despesa</option>
+                <option value="receita">Receita</option>
+              </select>
+            </div>
+            <div>
+              <label for="t-categoria">Categoria</label>
+              <select id="t-categoria" required></select>
+            </div>
+            <div>
+              <label for="t-descricao">Descrição</label>
+              <input id="t-descricao" type="text" maxlength="255" required>
+            </div>
+            <div>
+              <label for="t-valor">Valor (R$)</label>
+              <input id="t-valor" type="number" step="0.01" min="0.01" required>
+            </div>
+            <div>
+              <label for="t-data">Data</label>
+              <input id="t-data" type="date" required>
+            </div>
+          </div>
+          <div class="acoes">
+            <button type="submit" id="btn-salvar-transacao">Salvar</button>
+            <button type="button" id="btn-cancelar-edicao" class="secundario" hidden>Cancelar edição</button>
+          </div>
+        </form>
+      </section>
+ 
+      <section aria-labelledby="titulo-transacoes">
+        <h2 id="titulo-transacoes">Transações</h2>
+        <form id="form-filtros" class="grade" novalidate>
+          <div>
+            <label for="f-tipo">Tipo</label>
+            <select id="f-tipo">
+              <option value="">Todos</option>
+              <option value="receita">Receita</option>
+              <option value="despesa">Despesa</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-categoria">Categoria</label>
+            <select id="f-categoria"><option value="">Todas</option></select>
+          </div>
+          <div>
+            <label for="f-inicio">De</label>
+            <input id="f-inicio" type="date">
+          </div>
+          <div>
+            <label for="f-fim">Até</label>
+            <input id="f-fim" type="date">
+          </div>
+          <div class="acoes">
+            <button type="submit">Filtrar</button>
+            <button type="button" id="btn-limpar-filtros" class="secundario">Limpar</button>
+          </div>
+        </form>
+ 
+        <div class="tabela-wrap">
+          <table>
+            <caption class="so-leitor">Lista de transações</caption>
+            <thead>
+              <tr>
+                <th scope="col">Data</th>
+                <th scope="col">Descrição</th>
+                <th scope="col">Categoria</th>
+                <th scope="col">Tipo</th>
+                <th scope="col" class="num">Valor</th>
+                <th scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="corpo-transacoes"></tbody>
+          </table>
+        </div>
+        <p id="sem-transacoes" hidden>Nenhuma transação encontrada.</p>
+ 
+        <nav class="paginacao" aria-label="Paginação">
+          <button type="button" id="btn-anterior" class="secundario">Anterior</button>
+          <span id="info-pagina"></span>
+          <button type="button" id="btn-proxima" class="secundario">Próxima</button>
+        </nav>
+      </section>
+ 
+      <section aria-labelledby="titulo-categorias">
+        <h2 id="titulo-categorias">Categorias</h2>
+        <form id="form-categoria" class="grade" novalidate>
+          <input type="hidden" id="c-id">
+          <div>
+            <label for="c-nome">Nome</label>
+            <input id="c-nome" type="text" maxlength="200" required>
+          </div>
+          <div>
+            <label for="c-tipo">Tipo</label>
+            <select id="c-tipo" required>
+              <option value="despesa">Despesa</option>
+              <option value="receita">Receita</option>
+            </select>
+          </div>
+          <div class="acoes">
+            <button type="submit" id="btn-salvar-categoria">Salvar categoria</button>
+            <button type="button" id="btn-cancelar-categoria" class="secundario" hidden>Cancelar</button>
+          </div>
+        </form>
+        <ul id="lista-categorias" class="lista"></ul>
+      </section>
+    </div>
+  </main>
+ 
+  <footer class="rodape"><small>MeuBolso — projeto da disciplina de Desenvolvimento Web</small></footer>
+ 
+  <script src="js/scripts.js"></script>
+</body>
+</html>
+ 
