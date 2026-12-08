@@ -1,0 +1,9 @@
+# Proxy reverso com HTTPS (certificado local gerado pelo próprio Caddy).
+{
+    local_certs
+}
+
+localhost {
+    tls internal
+    reverse_proxy web:80
+}
