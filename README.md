@@ -297,6 +297,104 @@ Resposta de sucesso: `200 OK`.
 
 Todas as operações exigem autenticação.
 
-| Método | Endpoint | Descrição |
-|---|---|---|
-| GET | `/api/categorias/index
+| Método | Endpoint | Descrição | Sucesso |
+|---|---|---|---|
+| GET | `/api/categorias/index.php` | Lista as categorias do usuário | 200 |
+| GET | `/api/categorias/index.php?id=1` | Busca uma categoria | 200 / 404 |
+| POST | `/api/categorias/index.php` | Cria categoria | 201 |
+| PUT | `/api/categorias/index.php?id=1` | Atualiza categoria | 200 |
+| DELETE | `/api/categorias/index.php?id=1` | Remove categoria | 204 |
+
+Corpo (POST/PUT):
+
+```json
+{ "nome": "Mercado", "tipo": "despesa" }
+```
+
+- `nome`: obrigatório, até 200 caracteres. `tipo`: `receita` ou `despesa`.
+- Dados inválidos retornam `400`.
+- Excluir uma categoria que possui transações retorna `409 Conflict`.
+
+### 3. Transações
+
+**Endpoint:** `/api/transacoes/index.php`
+
+Todas as operações exigem autenticação.
+
+| Método | Endpoint | Descrição | Sucesso |
+|---|---|---|---|
+| GET | `/api/transacoes/index.php` | Lista com filtros e paginação | 200 |
+| GET | `/api/transacoes/index.php?id=1` | Busca uma transação | 200 / 404 |
+| POST | `/api/transacoes/index.php` | Cria transação | 201 |
+| PUT | `/api/transacoes/index.php?id=1` | Atualiza transação | 200 |
+| DELETE | `/api/transacoes/index.php?id=1` | Remove transação | 204 |
+
+Corpo (POST/PUT):
+
+```json
+{
+  "categoria_id": 2,
+  "descricao": "Compras no mercado",
+  "valor": "350.75",
+  "tipo": "despesa",
+  "data": "2026-11-08"
+}
+```
+
+Validações: valor positivo com até 2 casas decimais, data real no formato `AAAA-MM-DD`, tipo igual ao tipo da categoria (senão `400`) e categoria de outro usuário retorna `404`.
+
+Filtros da listagem (query string): `tipo`, `categoria_id`, `data_inicio`, `data_fim`, `pagina` e `limite` (1 a 100, padrão 10).
+
+### 4. Resumo mensal
+
+`GET /api/resumo/index.php?mes=11&ano=2026` (autenticado) retorna os totais de receitas, despesas e saldo, e o total por categoria. Mês ou ano inválidos retornam `400`.
+
+### Códigos de status utilizados
+
+| Código | Quando ocorre |
+|---|---|
+| 200 OK | Consultas e atualizações bem-sucedidas, login |
+| 201 Created | Cadastro de usuário, categoria ou transação |
+| 204 No Content | DELETE e logout |
+| 400 Bad Request | JSON inválido ou dados que não passam na validação do servidor |
+| 401 Unauthorized | Sem sessão válida ou credenciais incorretas |
+| 404 Not Found | Recurso inexistente (ou de outro usuário) |
+| 405 Method Not Allowed | Método HTTP não suportado pela rota |
+| 409 Conflict | E-mail já cadastrado; categoria com transações vinculadas |
+| 500 Internal Server Error | Falha inesperada (detalhes apenas no log do servidor) |
+
+### Exemplo com curl
+
+```bash
+curl -k -c cookies.txt -H 'Content-Type: application/json' \
+  -d '{"email":"teste@meubolso.local","senha":"SUA_SENHA"}' \
+  https://localhost:8443/api/auth/login.php
+
+curl -k -b cookies.txt https://localhost:8443/api/transacoes/index.php
+```
+
+## Frontend
+
+A interface está em `public/index.html` (HTML semântico), `public/css/style.css` (layout responsivo) e `public/js/scripts.js`. O JavaScript usa `fetch` com `credentials: 'same-origin'` para enviar o cookie de sessão, atualiza o DOM com os dados recebidos e exibe, em um elemento `role="alert"`, a mensagem de erro devolvida pela API. Os textos vindos do servidor são inseridos com `textContent`, nunca com `innerHTML`, evitando XSS.
+
+Caminho de uma ação (ex.: criar transação): submit do formulário → `fetch POST /api/transacoes/index.php` → validação no servidor → `INSERT` via PDO → resposta `201` em JSON → o JavaScript recarrega a lista e o resumo e atualiza a tela.
+
+## Testes automatizados
+
+Com a aplicação rodando, execute:
+
+```bash
+./testes/smoke.sh
+```
+
+O script cadastra um usuário novo, faz login e percorre o CRUD conferindo os status 200, 201, 204, 400, 401, 404, 405 e 409, terminando com o logout.
+
+## Decisões de projeto
+
+- **Sessão com cookie** em vez de JWT: o servidor controla a sessão e consegue invalidá-la no logout.
+- **Senhas com `password_hash()`** e `password_verify()`.
+- **PDO com prepared statements**, evitando SQL injection.
+- **Isolamento por usuário:** as consultas filtram pelo usuário da sessão.
+- **Validação no servidor**; o frontend só melhora a experiência.
+- **Caddy como proxy reverso** para ter HTTPS sem alterar o código PHP.
+- **Docker Compose** para reproduzir o ambiente (aplicação, banco e proxy).
